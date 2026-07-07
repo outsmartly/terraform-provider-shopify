@@ -62,6 +62,50 @@ Instances can be imported using the id, e.g.
 terraform import shopify_webhook.example 440719081554
 ```
 
+### shopify_web_pixel
+
+Manages an **app-owned web pixel** (Settings → Customer events) via the GraphQL
+Admin `webPixelCreate` / `webPixelUpdate` / `webPixelDelete` mutations.
+
+_Note: web pixels are GraphQL-only, so this resource uses the provider's
+`api_version` (default `2025-01`). The `access_token` **must** belong to the app
+that deployed the web-pixel extension — a web pixel created with a different
+app's token has no runtime code. `settings` must be a JSON string matching the
+schema declared in that app's `shopify.extension.toml`; unmatched keys fail with
+`INVALID_SETTINGS`._
+
+#### Example Usage:
+
+```hcl
+resource "shopify_web_pixel" "insider_debug" {
+  settings = jsonencode({
+    partnerId = "12345"
+  })
+}
+```
+
+#### Argument Reference:
+
+- settings (Required) - Web pixel settings as a JSON-encoded string, matching
+  the schema declared in the app's `shopify.extension.toml`. Equivalent JSON
+  (key order / whitespace) does not produce a diff.
+
+#### Attributes Reference
+
+- id - The web pixel's GraphQL global id (e.g. `gid://shopify/WebPixel/123`).
+- settings - The settings string as returned by Shopify.
+
+#### Import
+
+An app owns at most one web pixel per store, so import looks up that singleton
+directly — the id argument is a required placeholder and is ignored (the real
+`gid://shopify/WebPixel/...` is discovered). Import errors if the app owns no
+pixel on the store.
+
+```shell
+terraform import shopify_web_pixel.insider_debug placeholder
+```
+
 ## Building The Provider
 
 ### Prerequisites
