@@ -20,10 +20,17 @@ func Provider() terraform.ResourceProvider {
 				DefaultFunc: schema.EnvDefaultFunc("SHOPIFY_ACCESS_TOKEN", nil),
 				Description: "Shopify access token",
 			},
+			"api_version": &schema.Schema{
+				Type:        schema.TypeString,
+				Optional:    true,
+				DefaultFunc: schema.EnvDefaultFunc("SHOPIFY_API_VERSION", "2025-01"),
+				Description: "Shopify GraphQL Admin API version (used by GraphQL-only resources like shopify_web_pixel)",
+			},
 		},
 
 		ResourcesMap: map[string]*schema.Resource{
-			"shopify_webhook": resourceShopifyWebhook(),
+			"shopify_webhook":   resourceShopifyWebhook(),
+			"shopify_web_pixel": resourceShopifyWebPixel(),
 		},
 
 		ConfigureFunc: providerConfigure,
@@ -34,6 +41,7 @@ func providerConfigure(d *schema.ResourceData) (interface{}, error) {
 	config := Config{
 		ShopifyDomain:      d.Get("domain").(string),
 		ShopifyAccessToken: d.Get("access_token").(string),
+		ShopifyApiVersion:  d.Get("api_version").(string),
 	}
 
 	client := config.NewClient()
