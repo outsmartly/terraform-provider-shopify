@@ -97,10 +97,13 @@ resource "shopify_web_pixel" "insider_debug" {
 
 #### Import
 
-An app has a single web pixel; import it using its GraphQL id, e.g.
+An app owns at most one web pixel per store, so import looks up that singleton
+directly — the id argument is a required placeholder and is ignored (the real
+`gid://shopify/WebPixel/...` is discovered). Import errors if the app owns no
+pixel on the store.
 
 ```shell
-terraform import shopify_web_pixel.insider_debug gid://shopify/WebPixel/123456
+terraform import shopify_web_pixel.insider_debug placeholder
 ```
 
 ## Building The Provider

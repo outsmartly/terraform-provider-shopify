@@ -22,6 +22,15 @@ func TestProviderHasWebPixelResource(t *testing.T) {
 	}
 }
 
+func TestValidateNonEmptyAPIVersion(t *testing.T) {
+	if _, errs := validateNonEmptyAPIVersion("2025-01", "api_version"); len(errs) != 0 {
+		t.Fatalf("expected no errors for a valid version, got %v", errs)
+	}
+	if _, errs := validateNonEmptyAPIVersion("", "api_version"); len(errs) == 0 {
+		t.Fatal("expected an error for an empty version")
+	}
+}
+
 func TestSuppressEquivalentJSON(t *testing.T) {
 	cases := []struct {
 		name     string

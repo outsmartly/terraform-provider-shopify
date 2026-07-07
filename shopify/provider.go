@@ -1,9 +1,21 @@
 package shopify
 
 import (
+	"fmt"
+
 	"github.com/hashicorp/terraform/helper/schema"
 	"github.com/hashicorp/terraform/terraform"
 )
+
+// validateNonEmptyAPIVersion rejects an explicitly-set empty api_version, which
+// the EnvDefaultFunc can't backfill and would otherwise produce a confusing
+// admin/api//graphql.json 404 on every GraphQL call.
+func validateNonEmptyAPIVersion(v interface{}, k string) (warnings []string, errors []error) {
+	if v.(string) == "" {
+		errors = append(errors, fmt.Errorf("%q must not be empty", k))
+	}
+	return
+}
 
 func Provider() terraform.ResourceProvider {
 	return &schema.Provider{
@@ -21,10 +33,11 @@ func Provider() terraform.ResourceProvider {
 				Description: "Shopify access token",
 			},
 			"api_version": &schema.Schema{
-				Type:        schema.TypeString,
-				Optional:    true,
-				DefaultFunc: schema.EnvDefaultFunc("SHOPIFY_API_VERSION", "2025-01"),
-				Description: "Shopify GraphQL Admin API version (used by GraphQL-only resources like shopify_web_pixel)",
+				Type:         schema.TypeString,
+				Optional:     true,
+				DefaultFunc:  schema.EnvDefaultFunc("SHOPIFY_API_VERSION", "2025-01"),
+				ValidateFunc: validateNonEmptyAPIVersion,
+				Description:  "Shopify GraphQL Admin API version (used by GraphQL-only resources like shopify_web_pixel)",
 			},
 		},
 

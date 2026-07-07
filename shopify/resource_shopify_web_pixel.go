@@ -27,9 +27,30 @@ func resourceShopifyWebPixel() *schema.Resource {
 		},
 
 		Importer: &schema.ResourceImporter{
-			State: schema.ImportStatePassthrough,
+			State: resourceShopifyWebPixelImport,
 		},
 	}
+}
+
+// resourceShopifyWebPixelImport ignores the supplied id and looks up the app's
+// actual (singleton) web pixel. An app has at most one web pixel per store, so
+// there is nothing to disambiguate — and this surfaces a typo/wrong-store
+// import as an error instead of silently "succeeding" against whatever exists.
+func resourceShopifyWebPixelImport(d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
+	client := meta.(*shopify.Client)
+
+	webPixel, _, err := client.WebPixels.Read()
+	if err != nil {
+		return nil, fmt.Errorf("Error reading Shopify web pixel for import: %s", err)
+	}
+	if webPixel.Id == "" {
+		return nil, fmt.Errorf("no web pixel exists on this store to import (this app owns none)")
+	}
+
+	d.SetId(webPixel.Id)
+	d.Set("settings", webPixel.Settings)
+
+	return []*schema.ResourceData{d}, nil
 }
 
 // suppressEquivalentJSON avoids perpetual diffs when Shopify returns the same
@@ -85,6 +106,14 @@ func resourceShopifyWebPixelRead(d *schema.ResourceData, meta interface{}) error
 		log.Printf("Removing web pixel from state because it no longer exists in Shopify")
 		d.SetId("")
 		return nil
+	}
+
+	// Web pixels are a per-app singleton, so the query returns the app's current
+	// pixel regardless of the tracked id. If the tracked pixel was replaced
+	// out-of-band (different id), we adopt the current one — but log it, since
+	// that self-healing would otherwise be invisible.
+	if d.Id() != "" && d.Id() != webPixel.Id {
+		log.Printf("[WARN] shopify_web_pixel: tracked id %s no longer exists; adopting the app's current pixel %s (web pixels are a per-app singleton)", d.Id(), webPixel.Id)
 	}
 
 	d.SetId(webPixel.Id)
